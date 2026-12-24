@@ -1,0 +1,7 @@
+spike/.venv/
+spike/ios/iosspike
+dist/
+__pycache__/
+.theos/
+packages/
+.superpowers/

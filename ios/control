@@ -1,0 +1,10 @@
+Package: com.icrcpy.daemon
+Name: icrcpy
+Version: 0.2.0
+Architecture: iphoneos-arm64
+Description: Shows and controls this iPhone on a Windows PC over USB.
+Maintainer: icrcpy dev <dev@localhost>
+Section: Utilities
+Depends: firmware (>= 15.0)
+Conflicts: com.iosmirror.daemon
+Replaces: com.iosmirror.daemon

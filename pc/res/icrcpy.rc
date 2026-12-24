@@ -1,0 +1,2 @@
+// SDL shows the first icon of the program in its window, too.
+1 ICON "icrcpy.ico"

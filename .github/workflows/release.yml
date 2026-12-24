@@ -1,0 +1,92 @@
+# Builds icrcpy.exe and the .deb. A tag such as v0.2.0 also publishes them as a release.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # builds without publishing
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04 # the compilers icrcpy is developed with
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the build tools
+        run: |
+          apt-get update -q
+          DEBIAN_FRONTEND=noninteractive apt-get install -qy --no-install-recommends \
+            build-essential ca-certificates cmake curl fakeroot file git nasm ninja-build perl pkgconf \
+            python3 rsync unzip xz-utils zip gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix
+      - uses: actions/checkout@v7
+      - name: The tag and the version must match
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(sed -n 's/^Version: //p' ios/control)"
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::the tag is $GITHUB_REF_NAME but ios/control says $version"; exit 1; }
+      - name: Build the libraries
+        run: bash scripts/setup-deps.sh || { tail -n 40 ~/iosmirror-build/*.log; exit 1; }
+      - name: Install Theos
+        run: bash spike/setup-theos.sh
+      - name: Build icrcpy.exe
+        run: bash scripts/build-pc.sh
+      - name: Test and build the iPhone program
+        run: bash scripts/build-ios.sh
+      - name: Collect the files
+        run: |
+          mkdir release
+          cp dist/icrcpy.exe dist/icrcpy_*_iphoneos-arm64.deb ~/iosmirror-build/src/ffmpeg-*.tar.xz release/
+          zip -qr release/licenses.zip LICENSE licenses
+          ls -l release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tests
+          path: dist/icrcpy_tests.exe
+          if-no-files-found: error
+
+  test:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: tests
+      - run: .\icrcpy_tests.exe
+
+  publish:
+    needs: [build, test]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<'END'
+          - `icrcpy.exe`: for the Windows PC
+          - `icrcpy_*_iphoneos-arm64.deb`: for the jailbroken iPhone
+          - `licenses.zip`, `ffmpeg-*.tar.xz`: licenses and the FFmpeg source, not needed to use icrcpy
+
+          Use `icrcpy.exe` and the `.deb` from the same release.
+          END
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --title "icrcpy ${GITHUB_REF_NAME#v}" --notes-file notes.md

@@ -1,0 +1,7 @@
+Package: com.iosmirror.probe
+Name: iosmirror probe
+Version: 0.0.3
+Architecture: iphoneos-arm64
+Description: Temporary checks for iosmirror. Remove after use.
+Maintainer: iosmirror dev <dev@localhost>
+Section: Development

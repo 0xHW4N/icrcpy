@@ -1,0 +1,3 @@
+#!/bin/sh
+case "$1" in remove|purge) rm -f /var/mobile/Library/Logs/icrcpyd.log ;; esac
+exit 0

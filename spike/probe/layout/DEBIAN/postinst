@@ -1,0 +1,5 @@
+#!/bin/sh
+PLIST=/var/jb/Library/LaunchDaemons/com.iosmirror.probe.plist
+launchctl bootout system/com.iosmirror.probe 2>/dev/null && sleep 1
+launchctl bootstrap system "$PLIST" || launchctl load "$PLIST"
+exit 0
